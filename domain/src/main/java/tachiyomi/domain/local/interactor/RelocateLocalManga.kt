@@ -22,19 +22,50 @@ class RelocateLocalManga(
         val sourceFile = UniFile.fromUri(context, android.net.Uri.parse(manga.url)) ?: return@withIOContext
         if (!sourceFile.exists()) return@withIOContext
 
-        // Find root folder for this manga
         val pinned = localPreferences.pinnedFolders.get()
-        val rootUriString = pinned.find { uri ->
-            generateIdForPath(uri) == manga.source
-        } ?: return@withIOContext
 
-        val root = UniFile.fromUri(context, android.net.Uri.parse(rootUriString)) ?: return@withIOContext
+        // 1. Find the best root folder and target directory
+        var targetDir: UniFile? = null
+        var targetSourceId: Long = manga.source
 
-        // Target directory is root if uncategorized, or a subfolder named after the category
-        val targetDir = if (targetCategory.isSystemCategory) {
-            root
-        } else {
-            root.findFile(targetCategory.name) ?: root.createDirectory(targetCategory.name)
+        for (uriString in pinned) {
+            val root = UniFile.fromUri(context, android.net.Uri.parse(uriString)) ?: continue
+            if (!root.exists() || !root.isDirectory) continue
+
+            if (targetCategory.isSystemCategory) {
+                // Moving to default -> use current root if possible
+                if (generateIdForPath(uriString) == manga.source) {
+                    targetDir = root
+                    targetSourceId = manga.source
+                    break
+                }
+            } else if (root.name == targetCategory.name) {
+                // This pinned root is the category
+                targetDir = root
+                targetSourceId = generateIdForPath(uriString)
+                break
+            } else {
+                // Check if this root contains the category folder
+                val subDir = root.findFile(targetCategory.name)
+                if (subDir != null && subDir.isDirectory) {
+                    targetDir = subDir
+                    targetSourceId = generateIdForPath(uriString)
+                    break
+                }
+            }
+        }
+
+        // 2. Fallback: if no match found across all roots, use current root
+        if (targetDir == null) {
+            val currentRootUri = pinned.find { generateIdForPath(it) == manga.source } ?: return@withIOContext
+            val currentRoot = UniFile.fromUri(context, android.net.Uri.parse(currentRootUri)) ?: return@withIOContext
+
+            targetDir = if (targetCategory.isSystemCategory) {
+                currentRoot
+            } else {
+                currentRoot.findFile(targetCategory.name) ?: currentRoot.createDirectory(targetCategory.name)
+            }
+            targetSourceId = manga.source
         }
 
         if (targetDir == null || !targetDir.isDirectory) return@withIOContext
@@ -47,9 +78,7 @@ class RelocateLocalManga(
         // Ensure filename uniqueness in destination
         var destFile = targetDir.findFile(fileName)
         if (destFile != null && destFile.exists()) {
-            // Already exists in destination, maybe it's the same file?
             if (destFile.uri == sourceFile.uri) return@withIOContext
-            // Otherwise, we'd need to rename, but let's just skip for now to avoid mess
             return@withIOContext
         }
 
@@ -63,8 +92,14 @@ class RelocateLocalManga(
             }
             sourceFile.delete()
 
-            // Update manga URL in database
-            mangaRepository.update(MangaUpdate(id = manga.id, url = destFile.uri.toString()))
+            // Update manga URL and SOURCE in database
+            mangaRepository.update(
+                MangaUpdate(
+                    id = manga.id,
+                    url = destFile.uri.toString(),
+                    source = targetSourceId
+                )
+            )
         } catch (e: Exception) {
             destFile.delete()
         }
