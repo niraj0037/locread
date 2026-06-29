@@ -17,11 +17,19 @@ actual class LocalCoverManager(
 ) {
 
     actual fun find(mangaUrl: String): UniFile? {
-        return fileSystem.getFilesInMangaDirectory(mangaUrl)
-            // Get all file whose names start with "cover"
-            .filter { it.isFile && it.nameWithoutExtension.equals("cover", ignoreCase = true) }
-            // Get the first actual image
-            .firstOrNull { ImageUtil.isImage(it.name) { it.openInputStream() } }
+        val directory = fileSystem.getMangaDirectory(mangaUrl)
+        if (directory != null) {
+            return directory.listFiles().orEmpty()
+                // Get all file whose names start with "cover"
+                .filter { it.isFile && it.nameWithoutExtension.equals("cover", ignoreCase = true) }
+                // Get the first actual image
+                .firstOrNull { ImageUtil.isImage(it.name) { it.openInputStream() } }
+        } else {
+            // Check for a hidden cover file in the same directory as the archive
+            return fileSystem.getBaseDirectory()
+                ?.findFile(".covers")
+                ?.findFile("$mangaUrl.jpg")
+        }
     }
 
     actual fun update(
@@ -29,12 +37,14 @@ actual class LocalCoverManager(
         inputStream: InputStream,
     ): UniFile? {
         val directory = fileSystem.getMangaDirectory(manga.url)
-        if (directory == null) {
-            inputStream.close()
-            return null
+        val targetFile = if (directory != null) {
+            find(manga.url) ?: directory.createFile(DEFAULT_COVER_NAME)!!
+        } else {
+            val baseDir = fileSystem.getBaseDirectory() ?: return null
+            val coversDir = baseDir.findFile(".covers") ?: baseDir.createDirectory(".covers")!!
+            DiskUtil.createNoMediaFile(coversDir, context)
+            coversDir.findFile("${manga.url}.jpg") ?: coversDir.createFile("${manga.url}.jpg")!!
         }
-
-        val targetFile = find(manga.url) ?: directory.createFile(DEFAULT_COVER_NAME)!!
 
         inputStream.use { input ->
             targetFile.openOutputStream().use { output ->
@@ -42,7 +52,9 @@ actual class LocalCoverManager(
             }
         }
 
-        DiskUtil.createNoMediaFile(directory, context)
+        if (directory != null) {
+            DiskUtil.createNoMediaFile(directory, context)
+        }
 
         manga.thumbnail_url = targetFile.uri.toString()
         return targetFile

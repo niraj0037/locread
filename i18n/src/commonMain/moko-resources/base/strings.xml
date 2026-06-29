@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Mihon</string>
+    <string name="app_name" translatable="false">Locread</string>
 
     <!-- Generic strings -->
     <string name="on">On</string>
@@ -15,6 +15,7 @@
     <string name="categories">Categories</string>
     <string name="manga">Library entries</string>
     <string name="chapters">Chapters</string>
+    <string name="label_pages">Pages</string>
     <string name="track">Tracking</string>
     <string name="delete_downloaded">Delete downloaded</string>
     <string name="history">History</string>
@@ -376,6 +377,11 @@
     <string name="extensionStoresScreen.addStoreDeeplink.bodyText">Do you wish to add the extension store below?</string>
     <string name="extensionStoresScreen.deleteStore.title">Remove extension store</string>
     <string name="extensionStoresScreen.deleteStore.body">Do you wish to remove the extension store \"%1$s\" (%2$s)?</string>
+
+    <!-- Locread -->
+    <string name="locread_empty_local_folders">You haven\'t pinned any local folders yet</string>
+    <string name="locread_pin_folder">Pin a folder</string>
+
 
       <!-- Reader section -->
     <string name="pref_fullscreen">Fullscreen</string>

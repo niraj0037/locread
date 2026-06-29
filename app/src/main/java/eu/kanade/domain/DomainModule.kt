@@ -71,6 +71,7 @@ import tachiyomi.domain.history.interactor.GetTotalReadDuration
 import tachiyomi.domain.history.interactor.RemoveHistory
 import tachiyomi.domain.history.interactor.UpsertHistory
 import tachiyomi.domain.history.repository.HistoryRepository
+import tachiyomi.domain.local.interactor.ImportLocalFolder
 import tachiyomi.domain.manga.interactor.FetchInterval
 import tachiyomi.domain.manga.interactor.GetDuplicateLibraryManga
 import tachiyomi.domain.manga.interactor.GetFavorites
@@ -134,6 +135,26 @@ class DomainModule : InjektModule {
         addFactory { UpdateManga(get(), get()) }
         addFactory { UpdateMangaNotes(get()) }
         addFactory { SetMangaCategories(get()) }
+        addFactory {
+            ImportLocalFolder(
+                context = get<android.app.Application>(),
+                getCategories = get(),
+                createCategoryWithName = get(),
+                networkToLocalManga = get(),
+                setMangaCategories = get(),
+                localPreferences = get(),
+                getLibraryManga = get(),
+                mangaRepository = get(),
+            )
+        }
+        addFactory {
+            tachiyomi.domain.local.interactor.RelocateLocalManga(
+                context = get<android.app.Application>(),
+                localPreferences = get(),
+                mangaRepository = get(),
+                getCategories = get(),
+            )
+        }
         addFactory { GetExcludedScanlators(get()) }
         addFactory { SetExcludedScanlators(get()) }
         addFactory {

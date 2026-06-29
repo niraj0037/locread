@@ -783,6 +783,10 @@ class ReaderViewModel @JvmOverloads constructor(
         mutableState.update { it.copy(dialog = Dialog.Settings) }
     }
 
+    fun openPageGridDialog() {
+        mutableState.update { it.copy(dialog = Dialog.PageGrid) }
+    }
+
     fun closeDialog() {
         mutableState.update { it.copy(dialog = null) }
     }
@@ -972,6 +976,7 @@ class ReaderViewModel @JvmOverloads constructor(
         data object Settings : Dialog
         data object ReadingModeSelect : Dialog
         data object OrientationModeSelect : Dialog
+        data object PageGrid : Dialog
         data class PageActions(val page: ReaderPage) : Dialog
     }
 

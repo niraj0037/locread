@@ -83,6 +83,7 @@ class LibraryScreenModel(
     private val downloadManager: DownloadManager = Injekt.get(),
     private val downloadCache: DownloadCache = Injekt.get(),
     private val trackerManager: TrackerManager = Injekt.get(),
+    private val relocateLocalManga: tachiyomi.domain.local.interactor.RelocateLocalManga = Injekt.get(),
 ) : StateScreenModel<LibraryScreenModel.State>(State()) {
 
     init {
@@ -144,11 +145,11 @@ class LibraryScreenModel(
             libraryPreferences.categoryNumberOfItems.changes(),
             libraryPreferences.showContinueReadingButton.changes(),
         ) { a, b, c -> arrayOf(a, b, c) }
-            .onEach { (showCategoryTabs, showMangaCount, showMangaContinueButton) ->
+            .onEach { (showCategoryTabs, _, showMangaContinueButton) ->
                 mutableState.update { state ->
                     state.copy(
                         showCategoryTabs = showCategoryTabs,
-                        showMangaCount = showMangaCount,
+                        showMangaCount = true,
                         showMangaContinueButton = showMangaContinueButton,
                     )
                 }
@@ -583,6 +584,11 @@ class LibraryScreenModel(
                     .toList()
 
                 setMangaCategories.await(manga.id, categoryIds)
+
+                // If only one category is added, move the physical file
+                if (addCategories.size == 1) {
+                    relocateLocalManga.await(manga, addCategories.first())
+                }
             }
         }
     }
