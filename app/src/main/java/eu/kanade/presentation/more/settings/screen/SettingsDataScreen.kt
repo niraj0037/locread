@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.core.net.toUri
+import app.cash.sqldelight.async.coroutines.awaitAsList
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import com.hippo.unifile.UniFile
@@ -107,7 +108,59 @@ object SettingsDataScreen : SearchableSettings {
 
             getBackupAndRestoreGroup(backupPreferences = backupPreferences),
             getDataGroup(),
+            getCleanAppGroup(),
             getExportGroup(),
+        )
+    }
+
+    @Composable
+    private fun getCleanAppGroup(): Preference.PreferenceGroup {
+        val context = LocalContext.current
+        val scope = rememberCoroutineScope()
+
+        return Preference.PreferenceGroup(
+            title = "Clean App",
+            preferenceItems = listOf(
+                Preference.PreferenceItem.TextPreference(
+                    title = "Reset Library",
+                    subtitle = "Remove all entries and categories from library (files will remain on disk)",
+                    onClick = {
+                        scope.launch {
+                            val getFavorites = Injekt.get<GetFavorites>()
+                            val mangaRepository = Injekt.get<tachiyomi.domain.manga.repository.MangaRepository>()
+                            val database = Injekt.get<tachiyomi.data.Database>()
+                            val categoryRepository = Injekt.get<tachiyomi.domain.category.repository.CategoryRepository>()
+
+                            // 1. Set all as non-favorites
+                            val favorites = getFavorites.await()
+                            val updates = favorites.map { tachiyomi.domain.manga.model.MangaUpdate(id = it.id, favorite = false) }
+                            mangaRepository.updateAll(updates)
+
+                            // 2. Delete all non-library manga (which is now everyone)
+                            val sourceIds = database.mangasQueries.getAllMangaSourceAndUrl().awaitAsList().map { it.source }.distinct()
+                            database.mangasQueries.deleteNonLibraryManga(sourceIds, 0)
+
+                            // 3. Delete all categories
+                            categoryRepository.getAll().forEach {
+                                if (it.id != 0L) {
+                                    categoryRepository.delete(it.id)
+                                }
+                            }
+
+                            context.toast("Library and categories reset")
+                        }
+                    }
+                ),
+                Preference.PreferenceItem.TextPreference(
+                    title = "Clear Pinned Folders",
+                    subtitle = "Remove all imported folder permissions",
+                    onClick = {
+                        val localPreferences = Injekt.get<tachiyomi.domain.local.service.LocalPreferences>()
+                        localPreferences.pinnedFolders.set(emptySet())
+                        context.toast("Pinned folders cleared")
+                    }
+                )
+            )
         )
     }
 

@@ -3,6 +3,7 @@ package eu.kanade.presentation.reader.appbars
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -16,6 +17,7 @@ fun ReaderTopBar(
     mangaTitle: String?,
     chapterTitle: String?,
     navigateUp: () -> Unit,
+    onClickPages: () -> Unit,
     bookmarked: Boolean,
     onToggleBookmarked: () -> Unit,
     onOpenInWebView: (() -> Unit)?,
@@ -32,6 +34,13 @@ fun ReaderTopBar(
         actions = {
             AppBarActions(
                 actions = buildList {
+                    add(
+                        AppBar.Action(
+                            title = stringResource(MR.strings.label_pages),
+                            icon = Icons.Outlined.GridView,
+                            onClick = onClickPages,
+                        ),
+                    )
                     add(
                         AppBar.Action(
                             title = stringResource(
